@@ -35,7 +35,7 @@ Datasets will be stored in `data/corpus/raw/{DATASET}`, and the retrieval corpor
 Run the chosen pipeline to prepare the training and evaluation data.
 
 ```bash
-./scripts/datasets.sh {DATASET} {RETRIEVER} {METHOD}
+./scripts/dataset.sh {DATASET} {RETRIEVER} {METHOD}
 ```
 
 The processed data will be saved in `data/processed/{DATASET}`.
@@ -72,4 +72,4 @@ You can also evaluate the **LLM-Stop** baseline for comparison.
 
 ## Acknowledgments
 
-The code for Contriever is adapted from [EfficientRag](https://github.com/NIL-zhuang/EfficientRAG-official), and the dataset download scripts are adapted from [IRCoT](https://github.com/StonyBrookNLP/ircot).
+The code for Contriever is adapted from [EfficientRAG](https://github.com/NIL-zhuang/EfficientRAG-official), and the dataset download scripts are adapted from [IRCoT](https://github.com/StonyBrookNLP/ircot).

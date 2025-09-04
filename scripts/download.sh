@@ -64,7 +64,7 @@ mkdir -p .temp
 # HotpotQA 
 if [ ! -f "data/corpus/hotpotqa/passages/corpus.jsonl" ]; then
     echo "Building HotpotQA corpus"
-    mkdir -p data/corpus/hotpotqa
+    mkdir -p data/corpus/hotpotqa/passages
     if [ ! -f ".temp/hotpot_wikipedia.tar.bz2" ]; then
         echo "Downloading HotpotQA Wikipedia corpus (this will take ~5 mins)"
         wget https://nlp.stanford.edu/projects/hotpotqa/enwiki-20171001-pages-meta-current-withlinks-abstracts.tar.bz2 -O .temp/hotpot_wikipedia.tar.bz2
@@ -77,7 +77,7 @@ fi
 # 2WikiMultiHopQA 
 if [ ! -f "data/corpus/2wikimultihopqa/passages/corpus.jsonl" ]; then
     echo "Building 2WikiMultiHopQA corpus"
-    mkdir -p data/corpus/2wikimultihopqa
+    mkdir -p data/corpus/2wikimultihopqa/passages
     uv run --no-sync python -m src.download.build_corpus --dataset 2wikimultihopqa
 else
     echo "2WikiMultiHopQA corpus already exists, skipping..."
@@ -86,7 +86,7 @@ fi
 # MuSiQue
 if [ ! -f "data/corpus/musique/passages/corpus.jsonl" ]; then
     echo "Building MuSiQue corpus"
-    mkdir -p data/corpus/musique
+    mkdir -p data/corpus/musique/passages
     uv run --no-sync python -m src.download.build_corpus --dataset musique
 else
     echo "MuSiQue corpus already exists, skipping..."
@@ -100,7 +100,7 @@ if [ "$RETRIEVER" = "contriever" ]; then
     for ds in hotpotqa 2wikimultihopqa musique; do
         if [ ! -d "data/corpus/$ds/contriever_embeddings" ] || [ ! -f "data/corpus/$ds/contriever_embeddings/index.faiss" ]; then
             echo "Building Contriever index for $ds"
-            uv run --no-sync python -m src.pipeline.contriever.passage_embedder \
+            uv run --no-sync python src/pipeline/contriever/passage_embedder.py \
                 --passages data/corpus/$ds/passages/corpus.jsonl \
                 --output_dir data/corpus/$ds/contriever_embeddings
 

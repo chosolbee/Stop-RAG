@@ -59,14 +59,14 @@ def run_batch(
 
         batch_docs = []
         for i in range(0, len(search_queries), search_batch_size):
-            batch_queries = search_queries[i:i + search_batch_size]
+            batch_queries = search_queries[i : i + search_batch_size]
             docs = retriever.search(batch_queries, max_search)
             batch_docs.extend(docs)
 
         if reranker is not None:
             batch_scores = reranker.batch_rank(search_queries, batch_docs)
         else:
-            batch_scores = [np.array([doc['score'] for doc in docs], dtype=float) for docs in batch_docs]
+            batch_scores = [np.array([doc["score"] for doc in docs], dtype=float) for docs in batch_docs]
 
         batch_selected_docs = []
         for question, history, history_indices, trace, docs, scores in zip(
@@ -86,10 +86,14 @@ def run_batch(
             history_indices.append(len(history))
             batch_selected_docs.append(selected_docs)
 
-        inter_answers = intermediate_answer_generator.batch_generate_intermediate_answers(search_queries, batch_selected_docs)
+        inter_answers = intermediate_answer_generator.batch_generate_intermediate_answers(
+            search_queries, batch_selected_docs
+        )
 
         traces = [
-            f"{trace}\n" + "\n".join(f"Document: {doc['title']}: {doc['text']}" for doc in docs) + f"\nIntermediate answer: {answer}"
+            f"{trace}\n"
+            + "\n".join(f"Document: {doc['title']}: {doc['text']}" for doc in docs)
+            + f"\nIntermediate answer: {answer}"
             for trace, docs, answer in zip(traces, batch_selected_docs, inter_answers)
         ]
         stop_decisions = stop_decider.batch_decide(questions, traces, fields, log_trace)
@@ -121,11 +125,13 @@ def run_batch(
                 final_batch_history_indices.append(history_indices)
                 final_traces.append(trace)
 
-                stop_logs.append({
-                    "question_id": question[fields["id"]],
-                    "gold_hop": len(question.get(fields["supporting_facts"], [])),
-                    "stop_iter": iter_count + 1
-                })
+                stop_logs.append(
+                    {
+                        "question_id": question[fields["id"]],
+                        "gold_hop": len(question.get(fields["supporting_facts"], [])),
+                        "stop_iter": iter_count + 1,
+                    }
+                )
             else:
                 next_questions.append(question)
                 next_batch_history.append(history)
@@ -152,11 +158,13 @@ def run_batch(
                 final_traces.extend(traces)
 
                 for question in questions:
-                    stop_logs.append({
-                        "question_id": question[fields["id"]],
-                        "gold_hop": len(question.get(fields["supporting_facts"], [])),
-                        "stop_iter": iter_count
-                    })
+                    stop_logs.append(
+                        {
+                            "question_id": question[fields["id"]],
+                            "gold_hop": len(question.get(fields["supporting_facts"], [])),
+                            "stop_iter": iter_count,
+                        }
+                    )
             break
 
     final_predictions = [""] * len(final_questions)
@@ -171,20 +179,31 @@ def run_batch(
             print(f"3. Prediction: {prediction}")
             print()
 
-    em_list, precision_list, recall_list, f1_list = compute_retrieval_metrics(final_questions, final_batch_history, stop_logs, fields)
+    em_list, precision_list, recall_list, f1_list = compute_retrieval_metrics(
+        final_questions, final_batch_history, stop_logs, fields
+    )
 
     if stop_log_path:
-        with open(stop_log_path, 'a', encoding='utf-8') as f:
+        with open(stop_log_path, "a", encoding="utf-8") as f:
             for log in stop_logs:
-                f.write(json.dumps(log, ensure_ascii=False) + '\n')
+                f.write(json.dumps(log, ensure_ascii=False) + "\n")
 
     ans_em_list, ans_f1_list, ans_acc_list = compute_answer_metrics(final_questions, final_predictions, fields)
 
     if traces_path:
-        all_ans_em_list, all_ans_f1_list, all_ans_acc_list = compute_all_answer_metrics(final_questions, final_predictions, fields)
-        with open(traces_path, 'a', encoding='utf-8') as f:
+        all_ans_em_list, all_ans_f1_list, all_ans_acc_list = compute_all_answer_metrics(
+            final_questions, final_predictions, fields
+        )
+        with open(traces_path, "a", encoding="utf-8") as f:
             for question, history, history_indices, trace, prediction, em, f1, acc in zip(
-                final_questions, final_batch_history, final_batch_history_indices, final_traces, final_predictions, all_ans_em_list, all_ans_f1_list, all_ans_acc_list
+                final_questions,
+                final_batch_history,
+                final_batch_history_indices,
+                final_traces,
+                final_predictions,
+                all_ans_em_list,
+                all_ans_f1_list,
+                all_ans_acc_list,
             ):
                 info = {
                     "question_id": question[fields["id"]],
@@ -200,7 +219,7 @@ def run_batch(
                     "f1": f1,
                     "acc": acc,
                 }
-                f.write(json.dumps(info, ensure_ascii=False) + '\n')
+                f.write(json.dumps(info, ensure_ascii=False) + "\n")
 
     metrics = {
         "retrieval": {
@@ -213,7 +232,7 @@ def run_batch(
             "em": ans_em_list,
             "f1": ans_f1_list,
             "acc": ans_acc_list,
-        }
+        },
     }
 
     # Final trace logging
@@ -230,6 +249,8 @@ def run_batch(
     return final_questions, final_batch_history, final_predictions, metrics
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser()
 
@@ -304,6 +325,8 @@ def parse_args():
 
     args = parser.parse_args()
     return args
+# pylint: enable=line-too-long
+# fmt: on
 
 
 def main(args: argparse.Namespace):
@@ -324,7 +347,7 @@ def main(args: argparse.Namespace):
         retriever = BM25Retriever(
             passages,
             index_path_dir=index_path_dir,
-            save_or_load_index=True,  
+            save_or_load_index=True,
             k1=args.bm25_k1,
             b=args.bm25_b,
             method=args.bm25_method,
@@ -416,7 +439,7 @@ def main(args: argparse.Namespace):
             "em": [[], [], []],
             "f1": [[], [], []],
             "acc": [[], [], []],
-        }
+        },
     }
 
     all_final_predictions = []
@@ -425,7 +448,7 @@ def main(args: argparse.Namespace):
 
     total_batches = (len(questions) + args.batch_size - 1) // args.batch_size
     for i in tqdm(range(0, len(questions), args.batch_size)):
-        batch_questions = questions[i:i + args.batch_size]
+        batch_questions = questions[i : i + args.batch_size]
         print(f"\nProcessing batch {i // args.batch_size + 1} of {total_batches}...\n")
 
         final_questions, final_batch_history, final_predictions, batch_metrics = run_batch(
@@ -480,19 +503,18 @@ def main(args: argparse.Namespace):
     print_metrics(all_metrics["answer"]["acc"], "Acc")
 
     if args.output_path:
-        output_data = {
-            "metrics": all_metrics,
-            "predictions": []
-        }
+        output_data = {"metrics": all_metrics, "predictions": []}
 
         for q, h, p in zip(all_final_questions, all_final_batch_history, all_final_predictions):
-            output_data["predictions"].append({
-                "id": q["id"],
-                "question": q["question"],
-                "gold_answer": q.get("answer", ""),
-                "prediction": p if p else "",
-                "passages": [doc["text"] for doc in h]
-            })
+            output_data["predictions"].append(
+                {
+                    "id": q["id"],
+                    "question": q["question"],
+                    "gold_answer": q.get("answer", ""),
+                    "prediction": p if p else "",
+                    "passages": [doc["text"] for doc in h],
+                }
+            )
 
         os.makedirs(os.path.dirname(args.output_path), exist_ok=True)
         with open(args.output_path, "w", encoding="utf-8") as f:

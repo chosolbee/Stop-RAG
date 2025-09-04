@@ -12,7 +12,12 @@ from transformers import set_seed
 from vllm import LLM
 
 from .modules import Generator
-from ...pipeline.utils import print_metrics, compute_retrieval_metrics, compute_answer_metrics, compute_all_answer_metrics
+from ...pipeline.utils import (
+    print_metrics,
+    compute_retrieval_metrics,
+    compute_answer_metrics,
+    compute_all_answer_metrics,
+)
 from ...pipeline.contriever import Retriever
 from ...pipeline.bm25.bm25_retriever import BM25Retriever
 from ...pipeline.reranker import Reranker
@@ -45,14 +50,14 @@ def run_batch(
 
         batch_docs = []
         for i in range(0, len(search_queries), search_batch_size):
-            batch_queries = search_queries[i:i + search_batch_size]
+            batch_queries = search_queries[i : i + search_batch_size]
             docs = retriever.search(batch_queries, max_search)
             batch_docs.extend(docs)
 
         if reranker is not None:
             batch_scores = reranker.batch_rank(search_queries, batch_docs)
         else:
-            batch_scores = [np.array([doc['score'] for doc in docs], dtype=float) for docs in batch_docs]
+            batch_scores = [np.array([doc["score"] for doc in docs], dtype=float) for docs in batch_docs]
 
         batch_selected_docs = []
         for question, history, history_indices, trace, docs, scores in zip(
@@ -112,9 +117,16 @@ def run_batch(
 
     if traces_path:
         all_ans_em_list, all_ans_f1_list, all_ans_acc_list = compute_all_answer_metrics(questions, predictions, fields)
-        with open(traces_path, 'a', encoding='utf-8') as f:
+        with open(traces_path, "a", encoding="utf-8") as f:
             for question, history, history_indices, trace, prediction, em, f1, acc in zip(
-                questions, batch_history, batch_history_indices, traces, predictions, all_ans_em_list, all_ans_f1_list, all_ans_acc_list
+                questions,
+                batch_history,
+                batch_history_indices,
+                traces,
+                predictions,
+                all_ans_em_list,
+                all_ans_f1_list,
+                all_ans_acc_list,
             ):
                 info = {
                     "question_id": question[fields["id"]],
@@ -130,7 +142,7 @@ def run_batch(
                     "f1": f1,
                     "acc": acc,
                 }
-                f.write(json.dumps(info, ensure_ascii=False) + '\n')
+                f.write(json.dumps(info, ensure_ascii=False) + "\n")
 
     metrics = {
         "retrieval": {
@@ -143,7 +155,7 @@ def run_batch(
             "em": ans_em_list,
             "f1": ans_f1_list,
             "acc": ans_acc_list,
-        }
+        },
     }
 
     if log_trace and questions:
@@ -159,6 +171,8 @@ def run_batch(
     return questions, batch_history, predictions, metrics
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser()
 
@@ -210,6 +224,8 @@ def parse_args():
 
     args = parser.parse_args()
     return args
+# pylint: enable=line-too-long
+# fmt: on
 
 
 def main(args: argparse.Namespace):
@@ -230,7 +246,7 @@ def main(args: argparse.Namespace):
         retriever = BM25Retriever(
             passages,
             index_path_dir=index_path_dir,
-            save_or_load_index=True,  
+            save_or_load_index=True,
             k1=args.bm25_k1,
             b=args.bm25_b,
             method=args.bm25_method,
@@ -286,7 +302,7 @@ def main(args: argparse.Namespace):
             "em": [[], [], []],
             "f1": [[], [], []],
             "acc": [[], [], []],
-        }
+        },
     }
 
     all_predictions = []
@@ -295,7 +311,7 @@ def main(args: argparse.Namespace):
 
     total_batches = (len(questions) + args.batch_size - 1) // args.batch_size
     for i in tqdm(range(0, len(questions), args.batch_size)):
-        batch_questions = questions[i:i + args.batch_size]
+        batch_questions = questions[i : i + args.batch_size]
         print(f"\nProcessing batch {i // args.batch_size + 1} of {total_batches}...\n", flush=True)
 
         final_questions, final_batch_history, final_batch_predictions, final_batch_metrics = run_batch(
@@ -348,19 +364,18 @@ def main(args: argparse.Namespace):
     print_metrics(all_metrics["answer"]["acc"], "Acc")
 
     if args.output_path:
-        output_data = {
-            "metrics": all_metrics,
-            "predictions": []
-        }
+        output_data = {"metrics": all_metrics, "predictions": []}
 
         for q, h, p in zip(all_questions, all_batch_history, all_predictions):
-            output_data["predictions"].append({
-                "id": q["id"],
-                "question": q["question"],
-                "gold_answer": q.get("answer", ""),
-                "prediction": p if p else "",
-                "passages": [doc["text"] for doc in h]
-            })
+            output_data["predictions"].append(
+                {
+                    "id": q["id"],
+                    "question": q["question"],
+                    "gold_answer": q.get("answer", ""),
+                    "prediction": p if p else "",
+                    "passages": [doc["text"] for doc in h],
+                }
+            )
 
         os.makedirs(os.path.dirname(args.output_path), exist_ok=True)
         with open(args.output_path, "w", encoding="utf-8") as f:

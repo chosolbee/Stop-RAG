@@ -4,9 +4,10 @@ from typing import List, Dict, Any
 from .prompts import gen_stop_decision_prompt, gen_stop_decision_docs_only_prompt
 from ..modules import AsyncOpenAIProcessor
 
+
 class StopDecider:
     def __init__(self, llm, max_gen_length=200, temperature=0.3, top_p=0.9, provider="vllm", use_docs_only=False):
-        os.environ['MKL_THREADING_LAYER']='GNU'
+        os.environ["MKL_THREADING_LAYER"] = "GNU"
 
         self.llm = llm
 
@@ -66,7 +67,7 @@ class StopDecider:
             return "STOP"
         elif "CONTINUE" in text_upper:
             if log_trace:
-                print("| STOP/CONTINUE: <CONTINUE>") 
+                print("| STOP/CONTINUE: <CONTINUE>")
             return "CONTINUE"
         else:
             if log_trace:
@@ -75,12 +76,8 @@ class StopDecider:
             return "CONTINUE"
 
     def batch_decide(
-            self,
-            questions: List[Dict[str, Any]],
-            traces: List[str],
-            fields: Dict[str, str],
-            log_trace: bool = False
-        ) -> List[str]:
+        self, questions: List[Dict[str, Any]], traces: List[str], fields: Dict[str, str], log_trace: bool = False
+    ) -> List[str]:
         if self.provider == "nostop":
             decisions = []
             for question in questions:
@@ -132,7 +129,9 @@ def test(llm, provider):
     # traces = ["Query: Where did Peter Kern die?\nDocument: Peter Kern (American businessman) Peter Kern (October 31, 1835 – October 28, 1907) was a German-born American businessman and politician active in Knoxville, Tennessee, USA, in the late 19th and early 20th centuries. He is best known as the founder of the confections company that eventually evolved into Kern's Bakery, a brand still marketed in the Knoxville area. The company's former confectionery and ice cream parlor, now called the Mall Building (or Oliver Hotel), still dominates the southwest corner of Market Square. Kern served as Knoxville's mayor from 1890 until 1892. Kern was born in Zwingenberg (near Heidelberg) in Germany\nIntermediate answer: Peter Kern died in Knoxville, Tennessee."]
 
     # stop
-    traces = ["Query: Where did Peter Kern die?\nDocument: Peter Kern (American businessman) Peter Kern (October 31, 1835 – October 28, 1907) was a German-born American businessman and politician active in Knoxville, Tennessee, USA, in the late 19th and early 20th centuries. He is best known as the founder of the confections company that eventually evolved into Kern's Bakery, a brand still marketed in the Knoxville area. The company's former confectionery and ice cream parlor, now called the Mall Building (or Oliver Hotel), still dominates the southwest corner of Market Square. Kern served as Knoxville's mayor from 1890 until 1892. Kern was born in Zwingenberg (near Heidelberg) in Germany.\nIntermediate answer: Peter Kern died in Knoxville, Tennessee.\nQuery: In what county is Knoxville, Tennessee located?\nDocument: Knoxville is a city in the U.S. state of Tennessee, and the county seat of Knox County.\nIntermediate answer: Knoxville is located in Knox County."]
+    traces = [
+        "Query: Where did Peter Kern die?\nDocument: Peter Kern (American businessman) Peter Kern (October 31, 1835 – October 28, 1907) was a German-born American businessman and politician active in Knoxville, Tennessee, USA, in the late 19th and early 20th centuries. He is best known as the founder of the confections company that eventually evolved into Kern's Bakery, a brand still marketed in the Knoxville area. The company's former confectionery and ice cream parlor, now called the Mall Building (or Oliver Hotel), still dominates the southwest corner of Market Square. Kern served as Knoxville's mayor from 1890 until 1892. Kern was born in Zwingenberg (near Heidelberg) in Germany.\nIntermediate answer: Peter Kern died in Knoxville, Tennessee.\nQuery: In what county is Knoxville, Tennessee located?\nDocument: Knoxville is a city in the U.S. state of Tennessee, and the county seat of Knox County.\nIntermediate answer: Knoxville is located in Knox County."
+    ]
 
     fields = {"question": "question"}
 
@@ -143,6 +142,7 @@ def test(llm, provider):
         print(f"Decision: {decision}")
         print("-" * 50)
     print("Test completed.")
+
 
 if __name__ == "__main__":
     # Test vLLM

@@ -3,7 +3,7 @@ import pandas as pd
 
 COLUMNS = ["em", "f1", "acc", "retrieval_em", "retrieval_precision", "retrieval_recall", "retrieval_f1", "iter_cnt"]
 
-pd.set_option('display.max_columns', None)
+pd.set_option("display.max_columns", None)
 
 
 def pick_values(threshold):
@@ -11,15 +11,20 @@ def pick_values(threshold):
         over = subdf[subdf["score1"] - subdf["score2"] > threshold]
         chosen = over.iloc[0] if not over.empty else subdf.iloc[-1]
         return chosen[COLUMNS + ["num_hops"]]
+
     return wrapper
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Compute answer scores from the dataset")
     parser.add_argument("--input-path", type=str, required=True, help="Path to the input JSONL file")
     parser.add_argument("--thresholds", type=float, nargs='+', required=True, help="List of thresholds to apply for score selection")
 
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":
@@ -36,7 +41,7 @@ if __name__ == "__main__":
         result = df.groupby("question_id", sort=False).apply(pick_values(threshold)).reset_index()
 
         print("\nDetailed summary:")
-        summary = result.groupby('num_hops')[COLUMNS].agg(['mean', 'count'])
+        summary = result.groupby("num_hops")[COLUMNS].agg(["mean", "count"])
         print(summary)
 
         overall_averages = result[COLUMNS].mean()

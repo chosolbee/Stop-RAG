@@ -10,22 +10,22 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from utils.utils import load_passages
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--passages",
-        type=str,
-        required=True,
-        help="Path to passages (tsv or jsonl file)",
-    )
+    parser.add_argument("--passages", type=str, required=True, help="Path to passages (tsv or jsonl file)")
     parser.add_argument("--output_dir", type=str, required=True, help="Path to output file")
     parser.add_argument("--model_type", type=str, default="contriever", choices=list(ModelTypes.keys()))
     parser.add_argument("--model_name_or_path", type=str, default=None)
     parser.add_argument("--batch_size", type=int, default=1024)
     parser.add_argument("--chunk_size", type=int, default=int(2e6), help="passages per chunk")
     parser.add_argument("--test_mode", action="store_true", help="Run in test mode")
+
     args = parser.parse_args()
     return args
+# pylint: enable=line-too-long
+# fmt: on
 
 
 def main(opts):

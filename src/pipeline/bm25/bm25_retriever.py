@@ -55,8 +55,8 @@ class BM25Retriever(object):
     def _build_index(self):
         corpus = []
         for passage in self.passages:
-            title = passage.get('title', '').strip()
-            text = passage.get('text', '').strip()
+            title = passage.get("title", "").strip()
+            text = passage.get("text", "").strip()
             full_text = f"{title} {text}".strip() if title else text
             corpus.append(full_text)
 
@@ -74,11 +74,7 @@ class BM25Retriever(object):
         self.bm25.save(self.index_path)
 
     def _load_index(self):
-        self.bm25 = bm25s.BM25.load(
-            self.index_path, 
-            load_corpus=False,
-            mmap=self.use_mmap
-        )
+        self.bm25 = bm25s.BM25.load(self.index_path, load_corpus=False, mmap=self.use_mmap)
 
         print(f"BM25S index loaded. Method: {self.bm25.method}, Memory-mapped: {self.use_mmap}")
 
@@ -86,79 +82,40 @@ class BM25Retriever(object):
         query = [query] if isinstance(query, str) else query
         query_tokens = bm25s.tokenize(query, stopwords="en", return_ids=False)
 
-        docs, scores = self.bm25.retrieve(
-            query_tokens,
-            corpus=self.passages,
-            k=top_k,
-            show_progress=False
-        )
+        docs, scores = self.bm25.retrieve(query_tokens, corpus=self.passages, k=top_k, show_progress=False)
 
         results = []
         for row_docs, row_scores in zip(docs, scores):
             doc_list = []
             for doc, score in zip(row_docs, row_scores):
                 result_doc = doc.copy()
-                result_doc['score'] = float(score)
+                result_doc["score"] = float(score)
                 doc_list.append(result_doc)
             results.append(doc_list[:top_k])
 
         return results
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--passages", type=str, required=True, help="document file path"
-    )
-    parser.add_argument(
-        "--model_type",
-        type=str,
-        default="bm25s",
-        help="Retrieval model type (bm25s)",
-    )
-    parser.add_argument(
-        "--model_name_or_path",
-        type=str,
-        default=None,
-        help="Not used for BM25S but kept for compatibility",
-    )
-    parser.add_argument(
-        "--index_path_dir",
-        type=str,
-        default=None,
-        help="Directory to save or load the BM25S index",
-    )
-    parser.add_argument(
-        "--index_path_dir",
-        type=str,
-        default=None,
-        help="Directory to save or load the BM25 index",
-    )
+    parser.add_argument("--passages", type=str, required=True, help="document file path")
+    parser.add_argument("--model_type", type=str, default="bm25s", help="Retrieval model type (bm25s)")
+    parser.add_argument("--model_name_or_path", type=str, default=None, help="Not used for BM25S but kept for compatibility")
+    parser.add_argument("--index_path_dir", type=str, default=None, help="Directory to save or load the BM25S index")
     parser.add_argument("--save_or_load_index", action="store_true")
-    parser.add_argument(
-        "--embeddings",
-        type=str,
-        default=None,
-        help="Not used for BM25S but kept for compatibility"
-    )
+    parser.add_argument("--embeddings", type=str, default=None, help="Not used for BM25S but kept for compatibility")
     parser.add_argument("--query", type=str, help="query")
-    parser.add_argument(
-        "--k1", type=float, default=1.2, help="BM25 k1 parameter"
-    )
-    parser.add_argument(
-        "--b", type=float, default=0.75, help="BM25 b parameter" 
-    )
-    parser.add_argument(
-        "--method", type=str, default="lucene", 
-        choices=["lucene", "robertson", "atire", "bm25l", "bm25+"],
-        help="BM25 variant method"
-    )
-    parser.add_argument(
-        "--use_mmap", action="store_true", 
-        help="Use memory mapping for large indices"
-    )
+    parser.add_argument("--k1", type=float, default=1.2, help="BM25 k1 parameter")
+    parser.add_argument("--b", type=float, default=0.75, help="BM25 b parameter")
+    parser.add_argument("--method", type=str, default="lucene", choices=["lucene", "robertson", "atire", "bm25l", "bm25+"], help="BM25 variant method")
+    parser.add_argument("--use_mmap", action="store_true", help="Use memory mapping for large indices")
+
     args = parser.parse_args()
     return args
+# pylint: enable=line-too-long
+# fmt: on
 
 
 def test(opt):

@@ -116,9 +116,7 @@ class HotpotQADataset(MultiHopDataset):
 
     def get_chunks(self, sample: dict) -> list[ChunkInfo]:
         chunks = []
-        for idx, (title, context) in enumerate(
-            zip(sample["context"]["title"], sample["context"]["sentences"])
-        ):
+        for idx, (title, context) in enumerate(zip(sample["context"]["title"], sample["context"]["sentences"])):
             chunk = self.process_chunk(title, context)
             info = ChunkInfo(idx, title, chunk)
             chunks.append(info)
@@ -170,9 +168,7 @@ class WikiMQADataset(MultiHopDataset):
         decompositions = []
         if len(sample["supporting_facts"]) != len(sample["evidences"]):
             return []
-        for supporting_fact, evidence in zip(
-            sample["supporting_facts"], sample["evidences"]
-        ):
+        for supporting_fact, evidence in zip(sample["supporting_facts"], sample["evidences"]):
             title, idx = supporting_fact[0], supporting_fact[1]
             evidence = f"{evidence[0]} - {evidence[1]} - {evidence[2]}"
             fact_chunk = next(chunk for chunk in chunks if chunk.title == title)

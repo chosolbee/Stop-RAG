@@ -14,6 +14,8 @@ FIELDS = {
 }
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Compute answer scores from the dataset")
     parser.add_argument("--input-path", type=str, required=True, help="Path to the input JSONL file")
@@ -34,6 +36,8 @@ def parse_args():
     generator_group.add_argument("--generator-top-p", type=float, default=1.0, help="Top-p sampling for generator")
 
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":
@@ -67,13 +71,16 @@ if __name__ == "__main__":
     effective_batch_size = args.batch_size // args.repeat_size
 
     for i in tqdm(range(0, len(traces), effective_batch_size)):
-        batch_traces = traces[i:i+effective_batch_size]
+        batch_traces = traces[i : i + effective_batch_size]
         batch_traces_repeated = [trace for trace in batch_traces for _ in range(args.repeat_size)]
 
-        batch_answers_repeated = [{
-            "answer": trace["answers"][0],
-            "answer_aliases": trace["answers"][1:],
-        } for trace in batch_traces_repeated]
+        batch_answers_repeated = [
+            {
+                "answer": trace["answers"][0],
+                "answer_aliases": trace["answers"][1:],
+            }
+            for trace in batch_traces_repeated
+        ]
 
         questions = [{"question": trace["question"]} for trace in batch_traces_repeated]
         batch_history = [trace["history"] for trace in batch_traces_repeated]
@@ -81,7 +88,9 @@ if __name__ == "__main__":
 
         batch_predictions_repeated = generator.batch_generate_final_answers(questions, batch_history, traces_, FIELDS)
 
-        em_list, f1_list, acc_list = compute_all_answer_metrics(batch_answers_repeated, batch_predictions_repeated, FIELDS)
+        em_list, f1_list, acc_list = compute_all_answer_metrics(
+            batch_answers_repeated, batch_predictions_repeated, FIELDS
+        )
 
         avg_em_list = np.mean(np.array(em_list).reshape(-1, args.repeat_size), axis=1)
         avg_f1_list = np.mean(np.array(f1_list).reshape(-1, args.repeat_size), axis=1)

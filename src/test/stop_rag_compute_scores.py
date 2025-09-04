@@ -6,6 +6,8 @@ from transformers import AutoTokenizer, set_seed
 from ..train.stop_rag_train import MultiheadModel
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Compute answer scores from the dataset")
     parser.add_argument("--input-path", type=str, required=True, help="Path to the input JSONL file")
@@ -17,6 +19,8 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility")
 
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":
@@ -50,7 +54,7 @@ if __name__ == "__main__":
     open(args.output_path, "w", encoding="utf-8").close()
 
     for i in tqdm(range(0, len(traces), args.batch_size)):
-        batch_traces = traces[i:i + args.batch_size]
+        batch_traces = traces[i : i + args.batch_size]
 
         batch_texts = [
             sep_token.join([trace["question"]] + [f"{doc['title']}: {doc['text']}" for doc in trace["history"]])
@@ -58,11 +62,7 @@ if __name__ == "__main__":
         ]
 
         inputs = tokenizer(
-            batch_texts,
-            truncation=True,
-            padding="longest",
-            max_length=args.max_length,
-            return_tensors="pt"
+            batch_texts, truncation=True, padding="longest", max_length=args.max_length, return_tensors="pt"
         ).to(model.device)
 
         with torch.no_grad():

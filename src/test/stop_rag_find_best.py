@@ -3,7 +3,7 @@ import glob
 import argparse
 import pandas as pd
 
-pd.set_option('display.max_columns', None)
+pd.set_option("display.max_columns", None)
 
 
 def pick_values(threshold, target_label):
@@ -11,9 +11,12 @@ def pick_values(threshold, target_label):
         over = subdf[subdf["score1"] - subdf["score2"] > threshold]
         chosen = over.iloc[0] if not over.empty else subdf.iloc[-1]
         return chosen[[target_label]]
+
     return wrapper
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Compute answer scores from the dataset")
     parser.add_argument("--input-dir", type=str, required=True, help="Directory containing the input JSONL files")
@@ -21,6 +24,8 @@ def parse_args():
     parser.add_argument("--target-label", type=str, default="f1", help="Target label to optimize for")
 
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":
@@ -37,10 +42,14 @@ if __name__ == "__main__":
         df = df.sort_values(["question_id", "iter_cnt"])
 
         for threshold in args.thresholds:
-            result = df.groupby("question_id", sort=False).apply(pick_values(threshold, args.target_label)).reset_index()
+            result = (
+                df.groupby("question_id", sort=False).apply(pick_values(threshold, args.target_label)).reset_index()
+            )
             avg_label = result[args.target_label].mean()
             print(f"|  Average {args.target_label} score for threshold {threshold:.2f}: {avg_label:.4f}", flush=True)
             scores.append((input_path, threshold, avg_label))
 
     best_score = max(scores, key=lambda x: x[2])
-    print(f"\n\nBest threshold: '{best_score[0]}' {best_score[1]:.2f} with {args.target_label} score {best_score[2]:.4f}")
+    print(
+        f"\n\nBest threshold: '{best_score[0]}' {best_score[1]:.2f} with {args.target_label} score {best_score[2]:.4f}"
+    )

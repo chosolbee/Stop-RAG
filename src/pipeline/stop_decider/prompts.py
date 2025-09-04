@@ -237,7 +237,12 @@ def gen_stop_decision_prompt(question, trace):
         },
         {
             "role": "user",
-            "content": "Main question: " + question.strip() + "\n\n" + trace.strip() + "\n\n" + STOP_DECISION_USER_PROMPT,
+            "content": "Main question: "
+            + question.strip()
+            + "\n\n"
+            + trace.strip()
+            + "\n\n"
+            + STOP_DECISION_USER_PROMPT,
         },
     ]
 
@@ -252,7 +257,12 @@ def gen_stop_decision_docs_only_prompt(question: str, trace: str) -> str:
         },
         {
             "role": "user",
-            "content": "Main question: " + question.strip() + "\n\n" + trace.strip() + "\n\n" + STOP_DECISION_USER_PROMPT,
+            "content": "Main question: "
+            + question.strip()
+            + "\n\n"
+            + trace.strip()
+            + "\n\n"
+            + STOP_DECISION_USER_PROMPT,
         },
     ]
 

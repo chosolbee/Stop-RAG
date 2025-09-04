@@ -63,51 +63,37 @@ class Retriever(object):
         query = [query] if isinstance(query, str) else query
         query_vectors = self.embedder.embed(query)
         top_ids_scores = self.index.search(query_vectors, top_k)
-        
+
         docs = []
         for top_docs, top_scores in top_ids_scores:
             doc_list = []
             for doc_id, score in zip(top_docs, top_scores):
                 doc = self.passage_map[doc_id].copy()
-                doc['score'] = float(score)
+                doc["score"] = float(score)
                 doc_list.append(doc)
             docs.append(doc_list[:top_k])
         return docs
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--passages", type=str, required=True, help="document file path"
-    )
-    parser.add_argument(
-        "--model_type",
-        type=str,
-        default="e5-base-v2",
-        choices=list(ModelTypes.keys()),
-        help="Embedding Model",
-    )
-    parser.add_argument(
-        "--model_name_or_path",
-        type=str,
-        default=None,
-        help="Embedding model checkpoint",
-    )
+    parser.add_argument("--passages", type=str, required=True, help="document file path")
+    parser.add_argument("--model_type", type=str, default="e5-base-v2", choices=list(ModelTypes.keys()), help="Embedding Model")
+    parser.add_argument("--model_name_or_path", type=str, default=None, help="Embedding model checkpoint")
     parser.add_argument("--save_or_load_index", action="store_true")
-    parser.add_argument(
-        "--embeddings", type=str, required=True, help="Document embedding path"
-    )
+    parser.add_argument("--embeddings", type=str, required=True, help="Document embedding path")
     parser.add_argument("--query", type=str, help="query")
+
     args = parser.parse_args()
     return args
+# pylint: enable=line-too-long
+# fmt: on
 
 
 def test(opt: argparse.Namespace):
-    retriever = Retriever(
-        opt.passages,
-        opt.embeddings,
-        model_type="contriever"
-    )
+    retriever = Retriever(opt.passages, opt.embeddings, model_type="contriever")
     if opt.query is None:
         queries = [
             "Were Scott Derrickson and Ed Wood of the same nationality?",

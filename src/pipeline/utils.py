@@ -22,9 +22,9 @@ def print_metrics(metrics_list, metric_name="Metrics"):
 
 def normalize(text: str) -> str:
     text = text.strip().lower()
-    text = re.sub(r'\b(a|an|the)\b', '', text)
-    text = re.sub(r'[^\w\s]', '', text)
-    return re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r"\b(a|an|the)\b", "", text)
+    text = re.sub(r"[^\w\s]", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def token_f1(pred: str, gold: str) -> float:
@@ -42,10 +42,12 @@ def token_f1(pred: str, gold: str) -> float:
     return 2 * precision * recall / (precision + recall)
 
 
-def compute_retrieval_metrics(questions: List[Dict[str, Any]],
-                              batch_history: List[List[Dict[str, Any]]],
-                              stop_logs: List[Dict[str, Any]],
-                              fields: Dict[str, str]) -> Tuple[List[List[float]], ...]:
+def compute_retrieval_metrics(
+    questions: List[Dict[str, Any]],
+    batch_history: List[List[Dict[str, Any]]],
+    stop_logs: List[Dict[str, Any]],
+    fields: Dict[str, str],
+) -> Tuple[List[List[float]], ...]:
     em_list = [[], [], []]
     precision_list = [[], [], []]
     recall_list = [[], [], []]
@@ -76,9 +78,9 @@ def compute_retrieval_metrics(questions: List[Dict[str, Any]],
     return em_list, precision_list, recall_list, f1_list
 
 
-def compute_answer_metrics(questions: List[Dict[str, Any]],
-                           predictions: List[str],
-                           fields: Dict[str, str]) -> Tuple[List[List[float]], List[List[float]]]:
+def compute_answer_metrics(
+    questions: List[Dict[str, Any]], predictions: List[str], fields: Dict[str, str]
+) -> Tuple[List[List[float]], List[List[float]]]:
     em_list = [[], [], []]
     f1_list = [[], [], []]
     acc_list = [[], [], []]
@@ -103,9 +105,9 @@ def compute_answer_metrics(questions: List[Dict[str, Any]],
     return em_list, f1_list, acc_list
 
 
-def compute_all_answer_metrics(questions: List[Dict[str, Any]],
-                               predictions: List[str],
-                               fields: Dict[str, str]) -> Tuple[List[float], List[float]]:
+def compute_all_answer_metrics(
+    questions: List[Dict[str, Any]], predictions: List[str], fields: Dict[str, str]
+) -> Tuple[List[float], List[float]]:
     em_list = []
     f1_list = []
     acc_list = []

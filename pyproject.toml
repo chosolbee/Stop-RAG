@@ -3,7 +3,7 @@ name = "Stop-RAG"
 version = "0.1.0"
 description = "Stop-RAG: Value-Based Retrieval Control for Iterative RAG"
 readme = "README.md"
-requires-python = "~=3.11.0"
+requires-python = ">=3.11.8"
 dependencies = [
     "accelerate>=1.9.0",
     "bitsandbytes>=0.46.1",
@@ -12,6 +12,7 @@ dependencies = [
     "deepspeed>=0.17.4",
     "faiss-cpu>=1.11.0.post1",
     "flashinfer-python>=0.2.8",
+    "gdown>=5.2.0",
     "nltk>=3.9.1",
     "numpy>=2.2.6",
     "openai>=1.90.0",
@@ -51,12 +52,11 @@ url = "https://download.pytorch.org/whl/cu126"
 explicit = true
 
 [tool.black]
-line-length = 140
+line-length = 120
 target-version = ['py311']
-skip-magic-trailing-comma = true
 
 [tool.pylint.'MESSAGES CONTROL']
-max-line-length = 140
+max-line-length = 120
 disable = [
     'missing-module-docstring',
     'missing-function-docstring',

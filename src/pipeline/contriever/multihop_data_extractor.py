@@ -50,16 +50,16 @@ def merge_chunks(chunks: list[dict]):
     return chunks
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
-    parser = argparse.ArgumentParser(
-        description="Data Construction",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter
-    )
-    
+    parser = argparse.ArgumentParser(description="Data Construction", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("-i", "--input", required=True, help="Input File Path", type=str)
     parser.add_argument("-o", "--output", required=True, help="Output File Path", type=str)
     
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 def main(opt: argparse.Namespace):

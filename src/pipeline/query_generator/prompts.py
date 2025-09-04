@@ -156,7 +156,12 @@ def gen_contriever_query_prompt(question, trace):
         },
         {
             "role": "user",
-            "content": "Main question: " + question.strip() + "\n\n" + trace.strip() + "\n\n" + QUERY_GENERATION_USER_PROMPT,
+            "content": "Main question: "
+            + question.strip()
+            + "\n\n"
+            + trace.strip()
+            + "\n\n"
+            + QUERY_GENERATION_USER_PROMPT,
         },
     ]
 
@@ -171,7 +176,12 @@ def gen_bm25_query_prompt(question, trace):
         },
         {
             "role": "user",
-            "content": "Main question: " + question.strip() + "\n\n" + trace.strip() + "\n\n" + QUERY_GENERATION_USER_PROMPT,
+            "content": "Main question: "
+            + question.strip()
+            + "\n\n"
+            + trace.strip()
+            + "\n\n"
+            + QUERY_GENERATION_USER_PROMPT,
         },
     ]
 

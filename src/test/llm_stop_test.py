@@ -10,7 +10,7 @@ from ..pipeline.stop_decider import StopDecider
 
 COLUMNS = ["em", "f1", "acc", "retrieval_em", "retrieval_precision", "retrieval_recall", "retrieval_f1", "iter_cnt"]
 
-pd.set_option('display.max_columns', None)
+pd.set_option("display.max_columns", None)
 
 
 def pick_values(subdf):
@@ -19,6 +19,8 @@ def pick_values(subdf):
     return chosen[COLUMNS + ["num_hops"]]
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Test LLM stop decider")
 
@@ -52,6 +54,8 @@ def parse_args():
     main_group.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility")
 
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":
@@ -98,10 +102,13 @@ if __name__ == "__main__":
     fields = {"question": "question"}
 
     for i in tqdm(range(0, len(traces), args.batch_size)):
-        batch_traces = traces[i:i + args.batch_size]
+        batch_traces = traces[i : i + args.batch_size]
         batch_questions = [{"question": trace["question"]} for trace in batch_traces]
         if args.use_docs_only:
-            batch_trace_texts = ["\n".join(f"Document: {doc['title']}: {doc['text']}" for doc in trace["history"]) for trace in batch_traces]
+            batch_trace_texts = [
+                "\n".join(f"Document: {doc['title']}: {doc['text']}" for doc in trace["history"])
+                for trace in batch_traces
+            ]
         else:
             batch_trace_texts = [trace["trace"] for trace in batch_traces]
 
@@ -116,7 +123,7 @@ if __name__ == "__main__":
     result = df.groupby("question_id", sort=False).apply(pick_values).reset_index()
 
     print("\nDetailed summary:")
-    summary = result.groupby('num_hops')[COLUMNS].agg(['mean', 'count'])
+    summary = result.groupby("num_hops")[COLUMNS].agg(["mean", "count"])
     print(summary)
 
     overall_averages = result[COLUMNS].mean()

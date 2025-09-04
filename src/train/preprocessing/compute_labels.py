@@ -5,6 +5,8 @@ import pandas as pd
 tqdm.pandas()
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Compute answer scores from the dataset")
     parser.add_argument("--input-path", type=str, required=True, help="Path to the input JSONL file")
@@ -13,6 +15,8 @@ def parse_args():
     parser.add_argument("--max-iterations", type=int, default=8, help="Maximum number of iterations to consider for each question")
 
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":
@@ -55,7 +59,7 @@ if __name__ == "__main__":
         return row
 
     df = df.progress_apply(process_trace, axis=1)
-    df = df.drop(columns=['lookup_key'])
+    df = df.drop(columns=["lookup_key"])
     df = df.sort_values(["question_id", "iter_cnt"]).reset_index(drop=True)
 
     df.to_json(args.output_path, orient="records", lines=True, force_ascii=False, mode="w")

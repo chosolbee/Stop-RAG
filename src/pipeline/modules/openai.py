@@ -24,7 +24,9 @@ class AsyncOpenAIProcessor:
 
     async def __aenter__(self):
         timeout = httpx.Timeout(self.config.total_timeout, connect=self.config.connect_timeout)
-        limits = httpx.Limits(max_keepalive_connections=self.config.max_keepalive_connections, max_connections=self.config.max_connections)
+        limits = httpx.Limits(
+            max_keepalive_connections=self.config.max_keepalive_connections, max_connections=self.config.max_connections
+        )
 
         self.client = AsyncOpenAI(
             api_key=self.config.api_key,
@@ -76,11 +78,11 @@ class AsyncOpenAIProcessor:
             processed_results = []
             for i, result in enumerate(results):
                 if isinstance(result, Exception):
-                    processed_results.append({'index': i, 'content': "Error: " + str(result)})
+                    processed_results.append({"index": i, "content": "Error: " + str(result)})
                 else:
                     processed_results.append(result)
 
-            processed_results = sorted(processed_results, key=lambda x: x['index'])
+            processed_results = sorted(processed_results, key=lambda x: x["index"])
 
             return [result["content"].strip() for result in processed_results]
         except asyncio.TimeoutError:

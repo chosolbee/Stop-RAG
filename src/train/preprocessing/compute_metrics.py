@@ -10,11 +10,13 @@ from ...pipeline.utils import compute_all_answer_metrics
 def extract_answer(output):
     if "answer is: " in output.lower():
         idx = output.lower().find("answer is: ")
-        return output[idx + len("answer is: "):].split("\n")[0].strip()
+        return output[idx + len("answer is: ") :].split("\n")[0].strip()
     else:
         return output
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Compute answer scores from the dataset")
     parser.add_argument("--input-path", type=str, required=True, help="Path to the input JSONL file")
@@ -36,6 +38,8 @@ def parse_args():
     final_answer_generator_group.add_argument("--fag-top-p", type=float, default=1.0, help="Top-p sampling for answer generator")
 
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":
@@ -74,18 +78,26 @@ if __name__ == "__main__":
     effective_batch_size = args.batch_size // args.repeat_size
 
     for i in tqdm(range(0, len(traces), effective_batch_size)):
-        batch_traces = traces[i:i+effective_batch_size]
+        batch_traces = traces[i : i + effective_batch_size]
         batch_traces_repeated = [trace for trace in batch_traces for _ in range(args.repeat_size)]
 
-        batch_answers_repeated = [{
-            "answer": trace["answers"][0],
-            "answer_aliases": trace["answers"][1:],
-        } for trace in batch_traces_repeated]
+        batch_answers_repeated = [
+            {
+                "answer": trace["answers"][0],
+                "answer_aliases": trace["answers"][1:],
+            }
+            for trace in batch_traces_repeated
+        ]
 
         batch_prompts_repeated = [
-            icl_examples + "\n\n" + \
-            "\n\n".join([f"Wikipedia Title: {doc['title']}\n{doc['text']}" for doc in trace["history"]]) + \
-            "\n\n" + "Q: " + trace["question"] + "\n" + "A: "
+            icl_examples
+            + "\n\n"
+            + "\n\n".join([f"Wikipedia Title: {doc['title']}\n{doc['text']}" for doc in trace["history"]])
+            + "\n\n"
+            + "Q: "
+            + trace["question"]
+            + "\n"
+            + "A: "
             for trace in batch_traces_repeated
         ]
         outputs = model.generate(batch_prompts_repeated, sampling_params, use_tqdm=False)
@@ -96,7 +108,9 @@ if __name__ == "__main__":
             "answer_aliases": "answer_aliases",
         }
 
-        em_list, f1_list, acc_list = compute_all_answer_metrics(batch_answers_repeated, batch_predictions_repeated, fields)
+        em_list, f1_list, acc_list = compute_all_answer_metrics(
+            batch_answers_repeated, batch_predictions_repeated, fields
+        )
 
         avg_em_list = np.mean(np.array(em_list).reshape(-1, args.repeat_size), axis=1)
         avg_f1_list = np.mean(np.array(f1_list).reshape(-1, args.repeat_size), axis=1)

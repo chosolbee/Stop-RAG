@@ -30,15 +30,17 @@ class MultiheadStopDecisionDataset(Dataset):
         self.max_length = max_length
         self.target_label = target_label
 
-        self.has_chat_template = (
-            hasattr(self.tokenizer, 'chat_template') and
-            self.tokenizer.chat_template is not None
-        )
+        self.has_chat_template = hasattr(self.tokenizer, "chat_template") and self.tokenizer.chat_template is not None
 
         with open(filepath, "r", encoding="utf-8") as f:
             self.full_data = [json.loads(line.strip()) for line in f]
-            self.data = [trace for trace in self.full_data if trace["iter_cnt"] < max_iterations
-                         and max([trace[f"{target_label}"]] + trace[f"cont_{target_label}"] + [trace[f"last_{target_label}"]]) > 0.0]
+            self.data = [
+                trace
+                for trace in self.full_data
+                if trace["iter_cnt"] < max_iterations
+                and max([trace[f"{target_label}"]] + trace[f"cont_{target_label}"] + [trace[f"last_{target_label}"]])
+                > 0.0
+            ]
             np.random.shuffle(self.data)
             self.full_data = {trace["id"]: trace for trace in self.full_data}
 
@@ -49,12 +51,7 @@ class MultiheadStopDecisionDataset(Dataset):
         sep_token = self.tokenizer.sep_token if self.tokenizer.sep_token else "[SEP]"
         text = sep_token.join([trace["question"]] + [f"{doc['title']}: {doc['text']}" for doc in trace["history"]])
 
-        encoding = self.tokenizer(
-            text,
-            truncation=True,
-            max_length=self.max_length,
-            return_tensors="pt"
-        )
+        encoding = self.tokenizer(text, truncation=True, max_length=self.max_length, return_tensors="pt")
 
         encoding = {key: val.flatten() for key, val in encoding.items()}
 
@@ -130,13 +127,12 @@ class MultiheadModel(PreTrainedModel):
 
         if hasattr(config, "encoder_lora_config") and config.encoder_lora_config is not None:
             if (
-                encoder_quantization_config is not None and
-                (encoder_quantization_config.load_in_4bit or encoder_quantization_config.load_in_8bit) and
-                not inference_mode
+                encoder_quantization_config is not None
+                and (encoder_quantization_config.load_in_4bit or encoder_quantization_config.load_in_8bit)
+                and not inference_mode
             ):
                 self.encoder = prepare_model_for_kbit_training(
-                    self.encoder,
-                    use_gradient_checkpointing=config.use_gradient_checkpointing
+                    self.encoder, use_gradient_checkpointing=config.use_gradient_checkpointing
                 )
 
             encoder_lora_config = LoraConfig(inference_mode=inference_mode, **config.encoder_lora_config)
@@ -144,14 +140,24 @@ class MultiheadModel(PreTrainedModel):
 
         self.classifier1 = nn.Sequential(
             nn.Dropout(config.dropout_prob),
-            nn.Linear(self.encoder.config.hidden_size, self.encoder.config.hidden_size, device=self.encoder.device, dtype=dtype),
+            nn.Linear(
+                self.encoder.config.hidden_size,
+                self.encoder.config.hidden_size,
+                device=self.encoder.device,
+                dtype=dtype,
+            ),
             nn.SiLU(),
             nn.Linear(self.encoder.config.hidden_size, 1, device=self.encoder.device, dtype=dtype),
         )
 
         self.classifier2 = nn.Sequential(
             nn.Dropout(config.dropout_prob),
-            nn.Linear(self.encoder.config.hidden_size, self.encoder.config.hidden_size, device=self.encoder.device, dtype=dtype),
+            nn.Linear(
+                self.encoder.config.hidden_size,
+                self.encoder.config.hidden_size,
+                device=self.encoder.device,
+                dtype=dtype,
+            ),
             nn.SiLU(),
             nn.Linear(self.encoder.config.hidden_size, 1, device=self.encoder.device, dtype=dtype),
         )
@@ -186,26 +192,20 @@ class MultiheadModel(PreTrainedModel):
             state_dict_encoder, strict=strict, assign=assign
         )
 
-        state_dict_classifier1 = {
-            k.split(".", 1)[-1]: v
-            for k, v in state_dict.items()
-            if k.startswith("classifier1.")
-        }
+        state_dict_classifier1 = {k.split(".", 1)[-1]: v for k, v in state_dict.items() if k.startswith("classifier1.")}
         missing_classifier1, unexpected_classifier1 = self.classifier1.load_state_dict(
             state_dict_classifier1, strict=strict, assign=assign
         )
 
-        state_dict_classifier2 = {
-            k.split(".", 1)[-1]: v
-            for k, v in state_dict.items()
-            if k.startswith("classifier2.")
-        }
+        state_dict_classifier2 = {k.split(".", 1)[-1]: v for k, v in state_dict.items() if k.startswith("classifier2.")}
         missing_classifier2, unexpected_classifier2 = self.classifier2.load_state_dict(
             state_dict_classifier2, strict=strict, assign=assign
         )
 
-        return missing_encoder + missing_classifier1 + missing_classifier2, \
-               unexpected_encoder + unexpected_classifier1 + unexpected_classifier2
+        return (
+            missing_encoder + missing_classifier1 + missing_classifier2,
+            unexpected_encoder + unexpected_classifier1 + unexpected_classifier2,
+        )
 
     def print_trainable_parameters(self):
         trainable_params = 0
@@ -216,15 +216,13 @@ class MultiheadModel(PreTrainedModel):
             if param.requires_grad:
                 trainable_params += param.numel()
 
-        print(f"Trainable params: {trainable_params:,} || All params: {all_params:,} || Trainable%: {100 * trainable_params / all_params:.2f}%")
+        print(
+            f"Trainable params: {trainable_params:,} || All params: {all_params:,} || Trainable%: {100 * trainable_params / all_params:.2f}%"
+        )
         return trainable_params, all_params
 
     def forward(self, input_ids=None, attention_mask=None, labels=None, **kwargs):
-        outputs = self.encoder(
-            input_ids=input_ids,
-            attention_mask=attention_mask,
-            **kwargs
-        )
+        outputs = self.encoder(input_ids=input_ids, attention_mask=attention_mask, **kwargs)
 
         sequence_output = outputs.last_hidden_state
 
@@ -272,7 +270,9 @@ class MultiheadTrainer(Trainer):
 
         total_steps = self.state.max_steps
         if total_steps <= 0:
-            total_steps = (len(self.get_train_dataloader()) // self.args.gradient_accumulation_steps) * self.args.num_train_epochs
+            total_steps = (
+                len(self.get_train_dataloader()) // self.args.gradient_accumulation_steps
+            ) * self.args.num_train_epochs
 
         if lambda_scheduler is not None:
             self.lambda_scheduler = lambda_scheduler
@@ -282,7 +282,7 @@ class MultiheadTrainer(Trainer):
         m, n = tensor.shape
         result = torch.full((m, n, n), float("-inf"), dtype=tensor.dtype, device=tensor.device)
         for i in range(n):
-            result[:, i, i + 1:] = tensor[:, :n - i - 1]
+            result[:, i, i + 1 :] = tensor[:, : n - i - 1]
         result = result.masked_fill(~mask.unsqueeze(1).expand(m, n, n), float("-inf"))
 
         return result
@@ -308,12 +308,12 @@ class MultiheadTrainer(Trainer):
 
         batch_size = self._train_batch_size
         for i in range(0, len(valid_cont_ids), batch_size):
-            batch_cont_ids = valid_cont_ids[i:i + batch_size].tolist()
+            batch_cont_ids = valid_cont_ids[i : i + batch_size].tolist()
             if len(batch_cont_ids) > 0:
                 batch_bs_inputs = self.train_dataset.get_batch_from_ids(batch_cont_ids, device=model.device)
                 batch_bs_labels = model(**batch_bs_inputs)
-                valid_bs_labels_head1[i:i + batch_size] = batch_bs_labels["preds_head1"].squeeze(-1)
-                valid_bs_labels_head2[i:i + batch_size] = batch_bs_labels["preds_head2"].squeeze(-1)
+                valid_bs_labels_head1[i : i + batch_size] = batch_bs_labels["preds_head1"].squeeze(-1)
+                valid_bs_labels_head2[i : i + batch_size] = batch_bs_labels["preds_head2"].squeeze(-1)
 
         bs_labels_head1 = torch.zeros_like(cont_ids, dtype=cont_labels.dtype)  # (batch_size, n)
         bs_labels_head2 = torch.zeros_like(cont_ids, dtype=cont_labels.dtype)  # (batch_size, n)
@@ -323,7 +323,9 @@ class MultiheadTrainer(Trainer):
         cont_labels = self._create_sliding_tensor(cont_labels, cont_mask)  # (batch_size, n, n)
         bs_labels_head1 = bs_labels_head1.unsqueeze(1)  # (batch_size, 1, n)
         bs_labels_head2 = bs_labels_head2.unsqueeze(1)  # (batch_size, 1, n)
-        nstep_labels, _ = torch.cat([cont_labels, bs_labels_head1, bs_labels_head2], dim=1).max(dim=1)  # (batch_size, n)
+        nstep_labels, _ = torch.cat([cont_labels, bs_labels_head1, bs_labels_head2], dim=1).max(
+            dim=1
+        )  # (batch_size, n)
         nstep_labels = nstep_labels.masked_fill(~cont_mask, 0.0)  # (batch_size, n) (unnecessary line but for clarity)
 
         curr_lambda = self.lambda_scheduler.get_lambda()
@@ -335,7 +337,7 @@ class MultiheadTrainer(Trainer):
         mc_label = self._compute_mc_labels(inputs)  # (batch_size, )
         k = torch.sum(cont_mask, dim=-1, dtype=mc_label.dtype)  # (batch_size, )
 
-        tdlambda_label = (1 - curr_lambda) * weighted_sum + curr_lambda ** k * mc_label  # (batch_size, )
+        tdlambda_label = (1 - curr_lambda) * weighted_sum + curr_lambda**k * mc_label  # (batch_size, )
 
         return tdlambda_label
 
@@ -508,6 +510,8 @@ def compute_metrics(eval_pred):
     }
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Stop Decider Training Options")
 
@@ -553,8 +557,9 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=42, help="Random Seed")
 
     args = parser.parse_args()
-
     return args
+# pylint: enable=line-too-long
+# fmt: on
 
 
 def main(args):
@@ -578,20 +583,28 @@ def main(args):
     config = MultiheadConfig(
         encoder_name_or_path=args.model_id,
         encoder_arch=args.model_arch,
-        encoder_quantization_config={
-            "load_in_4bit": True,
-            "bnb_4bit_quant_type": "nf4",
-            "bnb_4bit_use_double_quant": True,
-            "bnb_4bit_compute_dtype": "bfloat16" if args.bf16 else "float32",
-        } if args.use_4bit else None,
-        encoder_lora_config={
-            "task_type": TaskType.SEQ_CLS,
-            "lora_alpha": args.lora_alpha,
-            "lora_dropout": args.lora_dropout,
-            "r": args.lora_r,
-            "bias": args.lora_bias,
-            "target_modules": "all-linear",
-        } if args.use_lora else None,
+        encoder_quantization_config=(
+            {
+                "load_in_4bit": True,
+                "bnb_4bit_quant_type": "nf4",
+                "bnb_4bit_use_double_quant": True,
+                "bnb_4bit_compute_dtype": "bfloat16" if args.bf16 else "float32",
+            }
+            if args.use_4bit
+            else None
+        ),
+        encoder_lora_config=(
+            {
+                "task_type": TaskType.SEQ_CLS,
+                "lora_alpha": args.lora_alpha,
+                "lora_dropout": args.lora_dropout,
+                "r": args.lora_r,
+                "bias": args.lora_bias,
+                "target_modules": "all-linear",
+            }
+            if args.use_lora
+            else None
+        ),
         dropout_prob=args.dropout_prob,
         use_gradient_checkpointing=args.gradient_checkpointing,
     )
@@ -670,7 +683,7 @@ def main(args):
     if args.target_type == "tdlambda":
         lambda_scheduler = LambdaScheduler(
             lambda_init=args.lambda_init,
-            lambda_final= args.lambda_final,
+            lambda_final=args.lambda_final,
             scheduler_type=args.lambda_scheduler_type,
         )
         callbacks = [LambdaDecayCallback(lambda_scheduler)]

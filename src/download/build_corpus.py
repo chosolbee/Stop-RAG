@@ -9,8 +9,7 @@ from ..config import DATASET_PATHS
 def build_hotpotqa_corpus(input_path):
     corpus_path = DATASET_PATHS["hotpotqa"]["passages"]
 
-    with tarfile.open(input_path, mode="r|bz2") as tar, \
-         open(corpus_path, "w", encoding="utf-8") as out:
+    with tarfile.open(input_path, mode="r|bz2") as tar, open(corpus_path, "w", encoding="utf-8") as out:
         for member in tar:
             print(f"Processing {member.name}...")
 
@@ -24,7 +23,7 @@ def build_hotpotqa_corpus(input_path):
             decompressor = bz2.BZ2Decompressor()
             buffer = ""
 
-            for chunk in iter(lambda: comp_file.read(64*1024), b""):
+            for chunk in iter(lambda: comp_file.read(64 * 1024), b""):
                 data = decompressor.decompress(chunk).decode("utf-8")
                 buffer += data
 
@@ -132,11 +131,16 @@ def build_musique_corpus():
     print("Generated corpus for MuSiQue in", dataset_paths["passages"])
 
 
+# fmt: off
+# pylint: disable=line-too-long
 def parse_args():
     parser = argparse.ArgumentParser(description="Make Corpus from Dataset")
     parser.add_argument("--dataset", type=str, required=True, choices=["hotpotqa", "2wikimultihopqa", "musique"], help="Dataset name")
     parser.add_argument("--input-path", type=str, help="Input path for the dataset (if needed)")
+
     return parser.parse_args()
+# pylint: enable=line-too-long
+# fmt: on
 
 
 if __name__ == "__main__":

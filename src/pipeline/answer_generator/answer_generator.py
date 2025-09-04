@@ -42,7 +42,9 @@ class AnswerGenerator:
 
     def batch_generate_intermediate_answers(self, queries: List[str], batch_docs: List[str]) -> List[str]:
         prompts = [
-            gen_intermediate_answer_prompt(f"Question: {query}\n" + "\n".join(f"Document: {doc['title']}: {doc['text']}" for doc in docs))
+            gen_intermediate_answer_prompt(
+                f"Question: {query}\n" + "\n".join(f"Document: {doc['title']}: {doc['text']}" for doc in docs)
+            )
             for query, docs in zip(queries, batch_docs)
         ]
 
@@ -54,7 +56,7 @@ class AnswerGenerator:
             raise ValueError(f"Unsupported provider: {self.provider}")
 
         return answers
-    
+
     def generate_intermediate_answer(self, query: Dict[str, Any], doc: str) -> Tuple[str, str]:
         new_traces, answers = self.batch_generate_intermediate_answers([query], [doc])
         return new_traces[0], answers[0]
@@ -71,7 +73,9 @@ def test(llm, provider):
 
     print("\n=== Testing Intermediate Answer Generation ===")
     queries = ["Where did Peter Kern die?"]
-    docs = ["Peter Kern (American businessman) Peter Kern (October 31, 1835 – October 28, 1907) was a German-born American businessman and politician active in Knoxville, Tennessee, USA, in the late 19th and early 20th centuries."]
+    docs = [
+        "Peter Kern (American businessman) Peter Kern (October 31, 1835 – October 28, 1907) was a German-born American businessman and politician active in Knoxville, Tennessee, USA, in the late 19th and early 20th centuries."
+    ]
 
     new_traces, answers = answer_generator.batch_generate_intermediate_answers(queries, docs)
     for query, doc, new_trace, answer in zip(queries, docs, new_traces, answers):
