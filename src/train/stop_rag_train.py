@@ -548,7 +548,7 @@ def parse_args():
     parser.add_argument("--save-steps", type=int, default=200, help="Save Steps")
     parser.add_argument("--save-total-limit", type=int, default=10, help="Total Number of Saved Checkpoints")
     parser.add_argument("--logging-steps", type=int, default=10, help="Logging Steps")
-    parser.add_argument("--deepspeed-config", type=str, default="Training/deepspeed_config.json", help="DeepSpeed Configuration File Path")
+    parser.add_argument("--deepspeed-config", type=str, default="src/train/deepspeed_config.json", help="DeepSpeed Configuration File Path")
     parser.add_argument("--ddp-find-unused-parameters", action="store_true", help="Find unused parameters in DDP")
     parser.add_argument("--target-type", type=str, default="tdlambda", choices=["mc", "tdlambda", "td0"], help="Target Type for Training")
     parser.add_argument("--disable-wandb", action="store_true", help="Disable WandB logging")

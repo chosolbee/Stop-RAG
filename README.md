@@ -28,7 +28,7 @@ First, download all datasets and build retrieval embeddings from the corpora.
 ./scripts/download.sh {RETRIEVER}
 ```
 
-Datasets will be stored in `data/corpus/raw/{DATASET}`, and the retrieval corpora, embeddings and indexes will be saved in `data/corpus/{DATASET}`.
+Datasets will be stored in `data/raw/{DATASET}`, and the retrieval corpora, embeddings and indexes will be saved in `data/corpus/{DATASET}`.
 
 ### 2. Prepare training and evaluation data
 
@@ -38,7 +38,7 @@ Run the chosen pipeline to prepare the training and evaluation data.
 ./scripts/dataset.sh {DATASET} {RETRIEVER} {METHOD}
 ```
 
-The processed data will be saved in `data/processed/{DATASET}`.
+The processed data will be saved in `data/processed/{DATASET}/{METHOD}/{RETRIEVER}`.
 
 ### 3. Run Stop-RAG training
 
